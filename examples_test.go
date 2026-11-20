@@ -4,6 +4,7 @@
 package errors_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -40,7 +41,8 @@ func ExampleServeError() {
 
 	// Simulate HTTP response
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/users", nil)
+	ctx := context.Background()
+	request := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/users", nil)
 
 	// Serve the error as JSON
 	errors.ServeError(recorder, request, err)

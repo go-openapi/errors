@@ -479,3 +479,71 @@ some error`
 		assert.EqualT(t, "path.key failed all pattern properties", err.Error())
 	})
 }
+
+type enumColor string
+
+type enumID string
+
+func (id enumID) String() string { return "id:" + string(id) }
+
+func TestEnumFailT(t *testing.T) {
+	colors := []enumColor{"red", "green"}
+
+	t.Run("should report a typed value and typed values", func(t *testing.T) {
+		err := EnumFailT("color", "body", enumColor("pink"), colors)
+		require.Error(t, err)
+		assert.EqualValues(t, EnumFailCode, err.Code())
+		assert.EqualT(t, "color in body should be one of [red green]", err.Error())
+		assert.Equal(t, enumColor("pink"), err.Value)
+		assert.Equal(t, []any{colors[0], colors[1]}, err.Values)
+
+		err = EnumFailT("color", "", enumColor("pink"), colors)
+		require.Error(t, err)
+		assert.EqualT(t, "color should be one of [red green]", err.Error())
+	})
+
+	t.Run("should report numbers", func(t *testing.T) {
+		err := EnumFailT("code", "query", int64(3), []int64{1, 2})
+		require.Error(t, err)
+		assert.EqualT(t, "code in query should be one of [1 2]", err.Error())
+		assert.Equal(t, []any{int64(1), int64(2)}, err.Values)
+	})
+
+	t.Run("should format values with a String method", func(t *testing.T) {
+		err := EnumFailT("id", "path", enumID("c"), []enumID{"a", "b"})
+		require.Error(t, err)
+		assert.EqualT(t, "id in path should be one of [id:a id:b]", err.Error())
+	})
+
+	t.Run("should write the message of EnumFail for the same values", func(t *testing.T) {
+		typed := EnumFailT("color", "body", enumColor("pink"), colors)
+		untyped := EnumFail("color", "body", enumColor("pink"), []any{colors[0], colors[1]})
+		assert.EqualT(t, untyped.Error(), typed.Error())
+		assert.Equal(t, untyped.Values, typed.Values)
+	})
+
+	t.Run("should keep nil values nil", func(t *testing.T) {
+		err := EnumFailT[enumColor]("color", "body", "pink", nil)
+		require.Error(t, err)
+		assert.Nil(t, err.Values)
+
+		err = EnumFail("color", "body", "pink", nil)
+		require.Error(t, err)
+		assert.Nil(t, err.Values)
+	})
+
+	t.Run("should not copy values of type []any", func(t *testing.T) {
+		values := []any{"red", "green"}
+		err := EnumFail("color", "body", "pink", values)
+		require.Error(t, err)
+		require.Len(t, err.Values, len(values))
+		assert.Same(t, &values[0], &err.Values[0])
+	})
+
+	t.Run("should keep empty values empty", func(t *testing.T) {
+		err := EnumFailT("color", "body", enumColor("pink"), []enumColor{})
+		require.Error(t, err)
+		assert.NotNil(t, err.Values)
+		assert.Empty(t, err.Values)
+	})
+}
