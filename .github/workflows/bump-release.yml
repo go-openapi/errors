@@ -30,7 +30,7 @@ jobs:
   bump-release:
     permissions:
       contents: write
-    uses: go-openapi/ci-workflows/.github/workflows/bump-release.yml@692da2dae8f16666dea2392b18ad73130fbf738e # v0.6.5
+    uses: go-openapi/ci-workflows/.github/workflows/bump-release.yml@d159366afd38556d8df21908ce26cc557ad71091 # v0.6.9
     with:
       bump-type: ${{ inputs.bump-type }}
       tag-message-title: ${{ inputs.tag-message-title }}
